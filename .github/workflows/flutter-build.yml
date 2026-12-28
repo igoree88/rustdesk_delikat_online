@@ -1768,7 +1768,6 @@ jobs:
         run: | 
           rustup target add ${{ matrix.job.target }}
           cargo install cargo-ndk --version ${{ env.CARGO_NDK_VERSION }} --locked
-          sed -i 's/--features /--features allow-deep-link-server-settings,/g' ./flutter/ndk_*.sh
           case ${{ matrix.job.target }} in
             aarch64-linux-android)
               ./flutter/ndk_arm64.sh
