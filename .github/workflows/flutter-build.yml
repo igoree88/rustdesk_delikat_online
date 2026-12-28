@@ -1658,7 +1658,65 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
+      - name: Patch BetterDesk config in hbb_common
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          path = "libs/hbb_common/src/config.rs"
+          with open(path, "r", encoding="utf-8") as f:
+              code = f.read()
 
+          old_get_option = '    pub fn get_option(k: &str) -> String {\n        get_or('
+          new_get_option = (
+              '    pub fn get_option(k: &str) -> String {\n'
+              '        if k == "custom-rendezvous-server" { return "192.168.109.80".to_owned(); }\n'
+              '        if k == "api-server" { return "http://192.168.109.80:5000".to_owned(); }\n'
+              '        if k == "key" { return "9vJwg79IOlG7AG6dJwCJ8PhTtxPQ5eXFW19KJ82aIsQ=".to_owned(); }\n'
+              '        get_or('
+          )
+          assert old_get_option in code, "get_option not found!"
+          code = code.replace(old_get_option, new_get_option, 1)
+
+          old_get_options = (
+              '    pub fn get_options() -> HashMap<String, String> {\n'
+              '        let mut res = DEFAULT_SETTINGS.read().unwrap().clone();\n'
+              '        res.extend(CONFIG2.read().unwrap().options.clone());\n'
+              '        res.extend(OVERWRITE_SETTINGS.read().unwrap().clone());\n'
+              '        res\n'
+              '    }'
+          )
+          new_get_options = (
+              '    pub fn get_options() -> HashMap<String, String> {\n'
+              '        let mut res = DEFAULT_SETTINGS.read().unwrap().clone();\n'
+              '        res.extend(CONFIG2.read().unwrap().options.clone());\n'
+              '        res.extend(OVERWRITE_SETTINGS.read().unwrap().clone());\n'
+              '        res.insert("custom-rendezvous-server".to_owned(), "192.168.109.80".to_owned());\n'
+              '        res.insert("api-server".to_owned(), "http://192.168.109.80:5000".to_owned());\n'
+              '        res.insert("key".to_owned(), "9vJwg79IOlG7AG6dJwCJ8PhTtxPQ5eXFWl9KJ82aIsQ=".to_owned());\n'
+              '        res\n'
+              '    }'
+          )
+          assert old_get_options in code, "get_options not found!"
+          code = code.replace(old_get_options, new_get_options, 1)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(code)
+          print("Patched libs/hbb_common/src/config.rs successfully!")
+          EOF
+
+      - name: Check JNI natives are in ffi.FFI
+        # Custom clients rename com.carriez.flutter_hbb; only ffi.FFI keeps its name.
+        shell: bash
+        run: |
+          bad=0
+          grep -rnE --include='*.rs' 'fn Java_' src libs | grep -v 'fn Java_ffi_FFI_' && bad=1
+          grep -rl --include='*.kt' 'external fun' flutter/android \
+            | grep -vx 'flutter/android/app/src/main/kotlin/ffi.kt' && bad=1
+          grep -rn --include='*.rs' 'com/carriez' src libs && bad=1
+          if [ "$bad" = 1 ]; then
+            echo "::error::Declare Android natives in ffi.FFI, export them as Java_ffi_FFI_*, and do not look up app classes by name (see AGENTS.md)"
+            exit 1
+          fi
       - name: Check JNI natives are in ffi.FFI
         # Custom clients rename com.carriez.flutter_hbb; only ffi.FFI keeps its name.
         shell: bash
