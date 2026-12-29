@@ -1672,7 +1672,12 @@ jobs:
               '        if k == "custom-rendezvous-server" { return "192.168.109.80".to_owned(); }\n'
               '        if k == "api-server" { return "http://192.168.109.80:5000".to_owned(); }\n'
               '        if k == "key" { return "9vJwg79IOlG7AG6dJwCJ8PhTtxPQ5eXFW19KJ82aIsQ=".to_owned(); }\n'
-              '        get_or('
+              '        if k == "direct-server" { return "Y".to_owned(); }\n'
+              '        if k == "verification-method" { return "use-permanent-password".to_owned(); }\n'
+              '        if k == "approve-mode" { return "password".to_owned(); }\n'
+              '        if k == "allow-auto-update" { return "N".to_owned(); }\n'
+              '        get_or('         
+              
           )
           assert old_get_option in code, "get_option not found!"
           code = code.replace(old_get_option, new_get_option, 1)
@@ -1692,7 +1697,11 @@ jobs:
               '        res.extend(OVERWRITE_SETTINGS.read().unwrap().clone());\n'
               '        res.insert("custom-rendezvous-server".to_owned(), "192.168.109.80".to_owned());\n'
               '        res.insert("api-server".to_owned(), "http://192.168.109.80:5000".to_owned());\n'
-              '        res.insert("key".to_owned(), "9vJwg79IOlG7AG6dJwCJ8PhTtxPQ5eXFWl9KJ82aIsQ=".to_owned());\n'
+              '        res.insert("key".to_owned(), "9vJwg79IOlG7AG6dJwCJ8PhTtxPQ5eXFW19KJ82aIsQ=".to_owned());\n'
+              '        res.insert("direct-server".to_owned(), "Y".to_owned());\n'
+              '        res.insert("verification-method".to_owned(), "use-permanent-password".to_owned());\n'
+              '        res.insert("approve-mode".to_owned(), "password".to_owned());\n'
+              '        res.insert("allow-auto-update".to_owned(), "N".to_owned());\n'
               '        res\n'
               '    }'
           )
